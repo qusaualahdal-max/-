@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ce1126">
+  <title>شات أصل اليمن - دردشة كتابية مجانية</title>
+  <style>
+    :root { color-scheme: light; --red: #ce1126; --red-dark: #a80d1e; --bg: #eef2f5; }
+    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; margin: 0; padding: 0; }
+    body { background: var(--bg); height: 100vh; min-height: 420px; display: flex; flex-direction: column; color: #222; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    #login-screen { position: fixed; inset: 0; background: linear-gradient(135deg, var(--red), #000); display: flex; justify-content: center; align-items: center; z-index: 10; padding: 16px; }
+    .login-box { background: #fff; padding: 30px; border-radius: 12px; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 10px 25px #0004; }
+    .login-box h2 { color: var(--red); margin-bottom: 10px; }
+    .login-box p { color: #666; font-size: 14px; margin-bottom: 20px; }
+    .login-box input, .login-box select { width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; outline: none; }
+    .login-box input:focus, .login-box select:focus, .input-area input:focus { border-color: var(--red); }
+    .login-box button { width: 100%; padding: 12px; background: var(--red); color: #fff; border: 0; border-radius: 8px; font-size: 16px; font-weight: bold; }
+    .login-box button:hover { background: var(--red-dark); }
+    .mode-note { margin-top: 14px; font-size: 12px; line-height: 1.7; color: #666; }
+    header { background: var(--red); color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    header h3 { font-size: 17px; }
+    #logout-btn { background: #000; color: #fff; border: 0; padding: 7px 12px; border-radius: 6px; white-space: nowrap; }
+    .main-container { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+    .sidebar { width: 240px; flex: 0 0 240px; background: #fff; border-left: 1px solid #ddd; display: flex; flex-direction: column; padding: 10px; }
+    .sidebar h4 { background: #f4f4f4; padding: 8px; border-radius: 6px; margin-bottom: 8px; color: #333; }
+    .room-btn { padding: 9px 8px; margin-bottom: 5px; border: 0; background: #eef2f5; border-radius: 6px; text-align: right; font-weight: bold; color: #222; }
+    .room-btn.active { background: var(--red); color: #fff; }
+    #users-list { list-style: none; overflow-y: auto; flex: 1; }
+    #users-list li { padding: 7px 8px; border-bottom: 1px solid #f0f0f0; font-size: 14px; display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+    .online-dot { width: 8px; height: 8px; background: #28a745; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+    .chat-area { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #f9f9f9; }
+    #status { padding: 6px 12px; color: #795800; background: #fff3cd; font-size: 12px; display: none; }
+    #messages { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .msg { background: #fff; padding: 10px 14px; border-radius: 10px; box-shadow: 0 1px 3px #0002; max-width: min(80%, 700px); align-self: flex-start; overflow-wrap: anywhere; }
+    .msg.mine { background: #dcf8c6; align-self: flex-end; }
+    .msg-header { font-size: 12px; font-weight: bold; color: var(--red); margin-bottom: 4px; }
+    .msg-text { font-size: 15px; color: #222; white-space: pre-wrap; }
+    .input-area { display: flex; padding: 10px; background: #fff; border-top: 1px solid #ddd; gap: 8px; }
+    .input-area input { min-width: 0; flex: 1; padding: 12px; border: 1px solid #ccc; border-radius: 20px; outline: none; font-size: 15px; }
+    .input-area button { padding: 0 20px; background: var(--red); color: #fff; border: 0; border-radius: 20px; font-weight: bold; }
+    .input-area button:disabled { opacity: .6; cursor: wait; }
+    @media (max-width: 600px) { header { padding: 10px 12px; } header h3 { font-size: 14px; } .sidebar { width: 130px; flex-basis: 130px; padding: 8px; } .room-btn { font-size: 12px; } .msg { max-width: 92%; } .input-area button { padding: 0 14px; } }
+  </style>
+</head>
+<body>
+  <div id="login-screen">
+    <form class="login-box" id="login-form">
+      <h2>شات أصل اليمن</h2>
+      <p>أهلاً بك في الدردشة اليمنية الكتابية</p>
+      <input type="text" id="username-input" placeholder="اكتب اسمك المستعار هنا..." maxlength="20" autocomplete="nickname" required>
+      <select id="gender-input" aria-label="اختر الوصف">
+        <option value="👦">شاب</option>
+        <option value="👧">بنت</option>
+      </select>
+      <button type="submit">دخول الزوار</button>
+      <div class="mode-note" id="mode-note">جارٍ الاتصال...</div>
+    </form>
+  </div>
+
+  <header>
+    <h3>🇾🇪 شات أصل اليمن (<span id="current-room-title">الغرفة العامة</span>)</h3>
+    <button id="logout-btn" type="button">خروج</button>
+  </header>
+
+  <div class="main-container">
+    <aside class="sidebar">
+      <h4>الغرف</h4>
+      <button class="room-btn active" data-room="general" data-title="الغرفة العامة">الغرفة العامة</button>
+      <button class="room-btn" data-room="sanaa" data-title="غرفة صنعاء">غرفة صنعاء</button>
+      <button class="room-btn" data-room="aden" data-title="غرفة عدن">غرفة عدن</button>
+      <h4 style="margin-top:15px">��لمتواجدون الآن</h4>
+      <ul id="users-list" aria-live="polite"></ul>
+    </aside>
+    <main class="chat-area">
+      <div id="status" role="status"></div>
+      <div id="messages" aria-live="polite"></div>
+      <form class="input-area" id="message-form">
+        <input type="text" id="msg-input" placeholder="اكتب رسالتك هنا..." maxlength="1000" autocomplete="off" aria-label="نص الرسالة">
+        <button id="send-btn" type="submit">إرسال</button>
+      </form>
+    </main>
+  </div>
+
+  <script type="module">
+    // املأ هذه القيم من إعدادات مشروع Firebase لتفعيل الدردشة بين أجهزة مختلفة.
+    const firebaseConfig = {
+      apiKey: "ضع_API_KEY_هنا",
+      authDomain: "ضع_AUTH_DOMAIN_هنا",
+      databaseURL: "ضع_DATABASE_URL_هنا",
+      projectId: "ضع_PROJECT_ID_هنا"
+    };
+
+    const hasFirebaseConfig = Object.values(firebaseConfig).every(
+      value => value && !value.startsWith("ضع_")
+    );
+    let db = null;
+    let firebaseApi = null;
+    let currentUser = "";
+    let currentGender = "";
+    let currentRoom = "general";
+    const userId = sessionStorage.getItem("chat-user-id") || crypto.randomUUID();
+    sessionStorage.setItem("chat-user-id", userId);
+    let stopMessages = null;
+    let stopUsers = null;
+    let presenceRef = null;
+    const localMessagesKey = "asl-yemen-chat-messages-v1";
+    const localUsersKey = "asl-yemen-chat-users-v1";
+
+    const status = document.getElementById("status");
+    const modeNote = document.getElementById("mode-note");
+    const setStatus = message => {
+      status.textContent = message || "";
+      status.style.display = message ? "block" : "none";
+    };
+
+    if (hasFirebaseConfig) {
+      try {
+        const appSdk = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+        firebaseApi = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+        const app = appSdk.initializeApp(firebaseConfig);
+        db = firebaseApi.getDatabase(app);
+        modeNote.textContent = "متصل بخدمة الدردشة المباشرة.";
+      } catch (error) {
+        console.error("Firebase initialization failed:", error);
+        modeNote.textContent = "تعذّر الاتصال بـ Firebase. تحقق من الإعدادات والإنترنت.";
+      }
+    } else {
+      modeNote.textContent = "وضع تجريبي على هذا المتصفح فقط. فعّل Firebase للمحادثة مع الآخرين.";
+    }
+
+    function addMessage(data) {
+      const container = document.getElementById("messages");
+      const item = document.createElement("article");
+      item.className = "msg" + (data.uid === userId ? " mine" : "");
+      const heading = document.createElement("div");
+      heading.className = "msg-header";
+      heading.textContent = `${data.user || "زائر"} • ${data.time || ""}`;
+      const body = document.createElement("div");
+      body.className = "msg-text";
+      body.textContent = data.text || "";
+      item.append(heading, body);
+      container.appendChild(item);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function readLocalMessages() {
+      try { return JSON.parse(localStorage.getItem(localMessagesKey) || "{}"); }
+      catch { return {}; }
+    }
+
+    function loadMessages() {
+      if (stopMessages) { stopMessages(); stopMessages = null; }
+      const container = document.getElementById("messages");
+      container.replaceChildren();
+
+      if (db && firebaseApi) {
+        const roomRef = firebaseApi.ref(db, `rooms/${currentRoom}`);
+        stopMessages = firebaseApi.onChildAdded(roomRef, snapshot => {
+          const data = snapshot.val();
+          if (data) addMessage(data);
+        }, error => setStatus(`تعذّر تحميل الرسائل: ${error.message}`));
+      } else {
+        const all = readLocalMessages();
+        (all[currentRoom] || []).forEach(addMessage);
+      }
+    }
+
+    function renderUsers(users) {
+      const list = document.getElementById("users-list");
+      list.replaceChildren();
+      Object.values(users || {}).forEach(user => {
+        if (!user || !user.name) return;
+        const li = document.createElement("li");
+        const dot = document.createElement("span");
+        dot.className = "online-dot";
+        const name = document.createElement("span");
+        name.textContent = user.name;
+        li.append(dot, name);
+        list.appendChild(li);
+      });
+    }
+
+    function loadUsers() {
+      if (stopUsers) { stopUsers(); stopUsers = null; }
+      if (db && firebaseApi) {
+        stopUsers = firebaseApi.onValue(firebaseApi.ref(db, "online_users"), snapshot => {
+          renderUsers(snapshot.val() || {});
+        }, error => setStatus(`تعذّر تحميل قائمة المتواجدين: ${error.message}`));
+      } else {
+        try { renderUsers(JSON.parse(localStorage.getItem(localUsersKey) || "{}")); }
+        catch { renderUsers({}); }
+      }
+    }
+
+    async function enterChat(event) {
+      event.preventDefault();
+      const name = document.getElementById("username-input").value.trim();
+      if (!name) return;
+      currentUser = name.slice(0, 20);
+      currentGender = document.getElementById("gender-input").value;
+      document.getElementById("login-screen").style.display = "none";
+      setStatus(db ? "أنت متصل بالدردشة المباشرة." : "الوضع التجريبي: البيانات محلية لهذا المتصفح فقط.");
+
+      if (db && firebaseApi) {
+        presenceRef = firebaseApi.ref(db, `online_users/${userId}`);
+        try {
+          await firebaseApi.onDisconnect(presenceRef).remove();
+          await firebaseApi.set(presenceRef, { name: `${currentGender} ${currentUser}` });
+        } catch (error) {
+          console.error("Presence setup failed:", error);
+          setStatus("تعذّر تسجيل الحضور. تحقق من قواعد Firebase Realtime Database.");
+        }
+      } else {
+        const users = JSON.parse(localStorage.getItem(localUsersKey) || "{}");
+        users[userId] = { name: `${currentGender} ${currentUser}` };
+        localStorage.setItem(localUsersKey, JSON.stringify(users));
+      }
+      loadMessages();
+      loadUsers();
+    }
+
+    async function sendMessage(event) {
+      event.preventDefault();
+      if (!currentUser) { setStatus("سجّل دخولك أولاً لإرسال رسالة."); return; }
+      const input = document.getElementById("msg-input");
+      const text = input.value.trim();
+      if (!text) return;
+      const message = {
+        uid: userId,
+        user: `${currentGender} ${currentUser}`,
+        text: text.slice(0, 1000),
+        time: new Date().toLocaleTimeString("ar-YE", { hour: "2-digit", minute: "2-digit" })
+      };
+      const button = document.getElementById("send-btn");
+      button.disabled = true;
+      try {
+        if (db && firebaseApi) {
+          await firebaseApi.push(firebaseApi.ref(db, `rooms/${currentRoom}`), message);
+        } else {
+          const all = readLocalMessages();
+          all[currentRoom] ||= [];
+          all[currentRoom].push(message);
+          all[currentRoom] = all[currentRoom].slice(-300);
+          localStorage.setItem(localMessagesKey, JSON.stringify(all));
+          addMessage(message);
+        }
+        input.value = "";
+        setStatus("");
+      } catch (error) {
+        console.error("Message send failed:", error);
+        setStatus("لم يتم إرسال الرسالة. تحقق من اتصالك وإعدادات Firebase.");
+      } finally {
+        button.disabled = false;
+        input.focus();
+      }
+    }
+
+    async function logout() {
+      if (presenceRef && firebaseApi) {
+        try { await firebaseApi.remove(presenceRef); } catch (error) { console.warn(error); }
+      } else if (!db) {
+        try {
+          const users = JSON.parse(localStorage.getItem(localUsersKey) || "{}");
+          delete users[userId];
+          localStorage.setItem(localUsersKey, JSON.stringify(users));
+        } catch { /* ignore local storage errors */ }
+      }
+      if (stopMessages) stopMessages();
+      if (stopUsers) stopUsers();
+      location.reload();
+    }
+
+    document.getElementById("login-form").addEventListener("submit", enterChat);
+    document.getElementById("message-form").addEventListener("submit", sendMessage);
+    document.getElementById("logout-btn").addEventListener("click", logout);
+    document.querySelectorAll(".room-btn").forEach(button => {
+      button.addEventListener("click", () => {
+        currentRoom = button.dataset.room;
+        document.getElementById("current-room-title").textContent = button.dataset.title;
+        document.querySelectorAll(".room-btn").forEach(item => item.classList.toggle("active", item === button));
+        loadMessages();
+      });
+    });
+
+    window.addEventListener("storage", event => {
+      if (db) return;
+      if (event.key === localMessagesKey) loadMessages();
+      if (event.key === localUsersKey) {
+        try { renderUsers(JSON.parse(event.newValue || "{}")); }
+        catch { renderUsers({}); }
+      }
+    });
+    window.addEventListener("beforeunload", () => {
+      if (!db) {
+        try {
+          const users = JSON.parse(localStorage.getItem(localUsersKey) || "{}");
+          delete users[userId];
+          localStorage.setItem(localUsersKey, JSON.stringify(users));
+        } catch { /* ignore */ }
+      }
+    });
+  </script>
+</body>
+</html>
